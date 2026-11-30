@@ -59,10 +59,8 @@ export const signIn = async (req, res) => {
 };
 ////////////////////////////////////////
 export async function giveToken(user, res) {
-    try {
-        
-    
-    const rToken = jwt.sign(
+
+        const rToken = jwt.sign(
         { id: user.id },
         process.env.R_JWT_SECRET,
         { expiresIn: "5m" }
@@ -90,45 +88,54 @@ export async function giveToken(user, res) {
         secure: process.env.NODE_ENV === "production",
         maxAge: 5 * 60 * 1000
     });
-    } catch (error) {
-        return res.status(500).json({message:`Error`},error.message);
-        
-    }
 }
 ////////////////////////////////////////
-export async function refreshToken(req,res){
-try {
-    const rt = req.cookies.refreshToken;
-    if(!rt) return res.status(401).json({message:`Ops,Session expired. Try again to login`});
-    const decode = jwt.verify(rt,process.env.R_JWT_SECRET);
-   
-   
-    //Probably user logged out before old rt dies :
-    const user = await User.findByPk(decode.id);
-    if(!user || rt !== user.rToken) {
-    //second condition if this incoming token is old and has already been used to generate a new token
-    // (either because the same user used it, or because a hacker stole it and used it before him).
-        if(user) {user.rToken = null ; await user.save() ;}
-        return res.status(403).json({message:`ALERT : Invalid session`});
-    
-}
-    //refresh both of tokens
-    await giveToken(user,res);
-    return res.status(200).json({ message: `Tokens rotated and refreshed successfully,${user.name}` });
+export async function refreshToken(req, res) {
+    try {
+        const rt = req.cookies?.refreshToken;
+        if (!rt) {
+            return res.status(401).json({ message: "Ops, Session expired. Try again to login" });
+        }
 
-} catch  {
-    return res.status(401).json({message:"Error in Login operation"})
+        const decode = jwt.verify(rt, process.env.R_JWT_SECRET);
+
+        const user = await User.findByPk(decode.id);
+        if (!user || rt !== user.rToken) {
+            if (user) {
+                user.rToken = null;
+                await user.save();
+            }
+            res.clearCookie("accessToken");
+            res.clearCookie("refreshToken");
+            return res.status(403).json({ message: "ALERT : Invalid session" });
+        }
+
+        // refresh both tokens
+        await giveToken(user, res);
+        return res.status(200).json({ message: `Tokens rotated and refreshed successfully, ${user.name}` });
+
+    } catch (error) {
+        if (error.name === "TokenExpiredError" || error.name === "JsonWebTokenError") {
+            res.clearCookie("accessToken");
+            res.clearCookie("refreshToken");
+            return res.status(401).json({ message: "Session expired, please login again" });
+        }
+        return res.status(500).json({ message: "Server error during token refresh", details: error.message });
+    }
 }
-}
+
 
 export async function Logout(req, res) {
     try {
-        const rt = req.cookies.refreshToken;
+        const rt = req.cookies?.refreshToken;
         let user = null;
 
         if (rt) {
-           const [,updatedUser] = await User.update({ rToken: null },{ where:{ rToken: rt }, returning: true });
-           user = updatedUser[0];
+            const [, updatedUser] = await User.update(
+                { rToken: null },
+                { where: { rToken: rt }, returning: true }
+            );
+            user = updatedUser?.[0];
         }
 
         const cookieOptions = {
@@ -140,18 +147,17 @@ export async function Logout(req, res) {
         res.clearCookie("accessToken", cookieOptions);
         res.clearCookie("refreshToken", cookieOptions);
 
-        // 3. استخدام الشرط الثلاثي (Ternary) لتجنب الانهيار إذا كان user غير موجود
-        const farewellMessage = user 
-            ? `Logged out successfully, Bye Bye ${user.name}` 
+        const farewellMessage = user
+            ? `Logged out successfully, Bye Bye ${user.name}`
             : "Logged out successfully";
 
         return res.status(200).json({ message: farewellMessage });
-
-    }
-    catch(error) {
+    } catch (error) {
+        console.error("Logout Error:", error);
         return res.status(500).json({ message: "Error during logout" });
     }
 }
+
 
 export const upgrade = async (req,res)=>{
     try{
