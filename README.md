@@ -110,7 +110,7 @@ EMAIL_PASS=your_smtp_password
 ### 4. Start the Server
 Make sure your PostgreSQL service is running and the target database (`cryptoTracker`) is created. Sequelize will automatically sync and build the relational tables on startup.
 ```bash
-npm run dev
+npm run app
 ```
 
 ---
