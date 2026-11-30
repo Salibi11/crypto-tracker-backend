@@ -59,6 +59,9 @@ export const signIn = async (req, res) => {
 };
 ////////////////////////////////////////
 export async function giveToken(user, res) {
+    try {
+        
+    
     const rToken = jwt.sign(
         { id: user.id },
         process.env.R_JWT_SECRET,
@@ -73,7 +76,7 @@ export async function giveToken(user, res) {
         expiresIn: "2m",
     });
 
-    // 3. إرسال الكوكيز للمتصفح
+   
     res.cookie("accessToken", token, {
         sameSite: "lax",
         httpOnly: true,
@@ -87,6 +90,10 @@ export async function giveToken(user, res) {
         secure: process.env.NODE_ENV === "production",
         maxAge: 5 * 60 * 1000
     });
+    } catch (error) {
+        return res.status(500).json({message:`Error`},error.message);
+        
+    }
 }
 ////////////////////////////////////////
 export async function refreshToken(req,res){
