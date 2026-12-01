@@ -30,5 +30,6 @@ export const sendAlertEmail = async (toEmail, userName, coinName, cond, targetPr
         console.log(`Email sent to ${toEmail}`);
     } catch (error) {
         console.error(`Email error: ${error.message}`);
+        throw error; 
     }
 };
