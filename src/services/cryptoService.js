@@ -44,8 +44,6 @@ export async function checkAlert(coinName, currentPrice) {
         continue;
       }
 
-      
-
       if (endTime && now.getTime() >= endTime.getTime()) {
         await Alert.update({ status: "expired" }, { where: { id: alert.id } });
         continue ;
