@@ -37,7 +37,6 @@ export const sendAlertEmail = async (
 
     console.log(`Email sent to ${toEmail}`);
    
-    console.log("Preview URL: %s", nodemailer.getTestMessageUrl(info));
   } catch (error) {
     console.error(`Email error: ${error.message}`);
     throw error;
