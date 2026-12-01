@@ -38,7 +38,7 @@ try {
 /////////////////////////////////////////
 export const signIn = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        let { email, password } = req.body;
         if (!email || !password) {
             return res.status(400).json({ message: "All fields are needed to log in" });
         }
