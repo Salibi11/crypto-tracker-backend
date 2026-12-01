@@ -8,8 +8,11 @@ try {
 
     if (!name || !email || !password) return res.status(400).json({message:"All Data Are Needed"})
     
+    email = email.toLowerCase().tirm();
+
     const userExisted = await User.findOne({where:{email}});
-    if (userExisted) return res.status(400).json({message:"Email Address is used before"});
+
+    if (userExisted) return res.status(409).json({message:"Email Address is used before"});
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password,salt);
@@ -39,6 +42,7 @@ export const signIn = async (req, res) => {
         if (!email || !password) {
             return res.status(400).json({ message: "All fields are needed to log in" });
         }
+        email = email.toLowerCase().tirm();
 
         const user = await User.findOne({where:{ email }});
         if (!user) {
@@ -105,8 +109,13 @@ export async function refreshToken(req, res) {
                 user.rToken = null;
                 await user.save();
             }
-            res.clearCookie("accessToken");
-            res.clearCookie("refreshToken");
+            const cookieOptions = {
+            sameSite: "lax",
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production" }
+
+            res.clearCookie("accessToken", cookieOptions);
+            res.clearCookie("refreshToken", cookieOptions);
             return res.status(403).json({ message: "ALERT : Invalid session" });
         }
 
@@ -159,21 +168,31 @@ export async function Logout(req, res) {
 }
 
 
-export const upgrade = async (req,res)=>{
-    try{
-    const [updatedCount,upgradedUser] = await User.update({role:'premium'},
-        {
-        where:{id:req.user.id},
-        returning:true
-    }
-);
-     if (!updatedCount/*updatedCount === 0 */) {
-            return res.status(404).json({ message: "User not found" });
+export const upgrade = async (req, res) => {
+    try {
+        if (!req.user?.id) {
+            return res.status(401).json({ message: "Unauthorized user" });
         }
-    await giveToken(upgradedUser[0],res);
-    return res.status(200).json({message:`Congratulations ${upgradedUser[0].name} , you are upgraded`});
+
+        if (req.user.role === "premium") {
+            return res.status(400).json({ message: "You are already a premium user" });
+        }
+
+        const [updatedCount, upgradedUser] = await User.update(
+            { role: "premium" },
+            {
+                where: { id: req.user.id },
+                returning: true,
+            }
+        );
+
+        if (!updatedCount) return res.status(404).json({ message: "User not found" });
+
+        await giveToken(upgradedUser[0], res);
+
+        return res.status(200).json({message:`Congratulations ${upgradedUser[0].name}, you are upgraded`});
+    } catch (error) {
+        console.error("Upgrade Error:", error);
+        return res.status(500).json({ message: "Sorry, error during upgrading" });
     }
-    catch {
-        return res.status(500).json({message:`Soory , Error during Upgrading`});
-    }
-}
+};

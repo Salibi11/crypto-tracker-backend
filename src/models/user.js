@@ -10,6 +10,7 @@ const User = conObj.define("User", {
     type: DataTypes.STRING,
     allowNull: false,
     unique: true,
+    set (value){if(typeof value === 'string') this.setDataValue('email', value.toLowerCase().trim());}
   },
   password: {
     type: DataTypes.STRING,
