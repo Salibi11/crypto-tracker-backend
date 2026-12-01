@@ -4,11 +4,11 @@ import jwt from "jsonwebtoken";
 
 export async function signUp (req,res){
 try {
-    const {name , email ,password } = req.body ;
+    let {name , email ,password } = req.body ;
 
     if (!name || !email || !password) return res.status(400).json({message:"All Data Are Needed"})
     
-    email = email.toLowerCase().tirm();
+    email = email.toLowerCase().trim();
 
     const userExisted = await User.findOne({where:{email}});
 
@@ -42,7 +42,7 @@ export const signIn = async (req, res) => {
         if (!email || !password) {
             return res.status(400).json({ message: "All fields are needed to log in" });
         }
-        email = email.toLowerCase().tirm();
+        email = email.toLowerCase().trim();
 
         const user = await User.findOne({where:{ email }});
         if (!user) {
