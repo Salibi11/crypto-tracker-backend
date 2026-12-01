@@ -2,18 +2,14 @@ import jwt from "jsonwebtoken";
 import Alert from "../models/alert.js";
 
 //AUTHENTICATION
-export async function guard(req, res, next) {
-  try {
-    const token = req.cookies.accessToken;
+export function guard(req, res, next) {
+    const token = req.cookies?.accessToken;
     if (!token)
       return res.status(401).json({ message: `You must Sign in first` });
     const decode = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decode;
     return next();
-  } catch {
-    return res.status(401).json({ message: `Problem with Login,try again` });
   }
-}
 //AUTHORIZATION BY ROLE
 
 export const isUpgraded = async (req, res, next) => {
