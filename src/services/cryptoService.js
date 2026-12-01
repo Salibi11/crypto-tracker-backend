@@ -6,9 +6,6 @@ import { sendAlertEmail } from "./emailService.js";
 
 export async function checkAlert(coinName, currentPrice) {
   try {
-    const now = new Date();
-    const numericCurrentPrice = Number(currentPrice);
-    const grace = 2 * 60 * 1000;
 
     const activeAlerts = await Alert.findAll({
       where: { coinName, status: "active" },
@@ -21,22 +18,10 @@ export async function checkAlert(coinName, currentPrice) {
         continue;
       }
 
-      const endTime = alert.endTime ? new Date(alert.endTime) : null;
-
-      //////////if the alert out of grace time
-
-      if (endTime && now.getTime() > endTime.getTime() + grace) {
-        await Alert.update({ status: "expired" }, { where: { id: alert.id } });
-        continue;
-      }
-
-      //////////////if the alert into the grace time , it will be considerd as normal alert
-
-      const targetPrice = Number(alert.targetPrice);
 
       const isTriggered =
-        (alert.cond === "below" && numericCurrentPrice <= targetPrice) ||
-        (alert.cond === "above" && numericCurrentPrice >= targetPrice);
+        (alert.cond === "below" && currentPrice <= alert.targetPrice) ||
+        (alert.cond === "above" && currentPrice >= alert.targetPrice);
 
       if (isTriggered) {
         try {
@@ -45,29 +30,21 @@ export async function checkAlert(coinName, currentPrice) {
             alert.User.name,
             alert.coinName,
             alert.cond,
-            targetPrice,
-            numericCurrentPrice,
+            alert.targetPrice,
+            currentPrice,
           );
 
-          await Alert.update(
-            { status: "triggered" },
-            { where: { id: alert.id } },
-          );
-
-          console.log(
-            `Alert #${alert.id} triggered and email sent to ${alert.User.name}`,
-          );
+          await Alert.update({ status: "triggered" },{ where: { id: alert.id } });
+          console.log(`Alert #${alert.id} triggered and email sent to ${alert.User.name}`);
+          
         } catch (emailError) {
-          // 3. إذا فشل الإيميل، سيبقى التنبيه active تلقائياً ليحاول النظام إرساله في الدورة القادمة
-          console.error(
-            `Failed to send email for Alert #${alert.id}, will retry next cycle.`,
-          );
+          console.error(`Failed to send email for Alert #${alert.id}, will retry next cycle.`);
         }
 
         continue;
       }
 
-      ////////////////////////// if not triggered
+      
 
       if (endTime && now.getTime() >= endTime.getTime()) {
         await Alert.update({ status: "expired" }, { where: { id: alert.id } });
