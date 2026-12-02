@@ -10,7 +10,7 @@ router.post('/login', signIn);
 
 router.patch('/upgrade',guard,upgrade);
 
-router.post('/logout',guard, Logout);
+router.post('/logout', Logout);
 
 router.post('/refreshToken', refreshToken);
 
