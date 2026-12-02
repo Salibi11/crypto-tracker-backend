@@ -131,7 +131,7 @@ export const deleteAlert = async (req, res) => {
       return res.status(404).json({ message: "No alert existed" });
     }
 
-    return res.status(200).json({ message: "Alert deleted successfully" });
+    return res.status(204).json({ message: "Alert deleted successfully" });
   } catch (error) {
     return res.status(500).json({
       message: "An error occurred during deleting",
