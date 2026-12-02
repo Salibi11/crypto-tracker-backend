@@ -4,22 +4,22 @@ import jwt from "jsonwebtoken";
 
 export async function signUp (req,res){
 try {
-    let {name , email ,password } = req.body ;
+    let {name , gmail ,password } = req.body ;
 
-    if (!name || !email || !password) return res.status(400).json({message:"All Data Are Needed"})
+    if (!name || !gmail || !password) return res.status(400).json({message:"All Data Are Needed"})
     
-    email = email.toLowerCase().trim();
+    gmail = gmail.toLowerCase().trim();
 
-    const userExisted = await User.findOne({where:{email}});
+    const userExisted = await User.findOne({where:{gmail}});
 
-    if (userExisted) return res.status(409).json({message:"Email Address is used before"});
+    if (userExisted) return res.status(409).json({message:"gmail Address is used before"});
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password,salt);
 
     const newUser = await User.create({
         name ,
-        email ,
+        gmail ,
         password : hashedPassword 
     })
     return res.status(201).json({
@@ -27,7 +27,7 @@ try {
             user: {
                 id: newUser.id,
                 name: newUser.name,
-                email: newUser.email,
+                gmail: newUser.gmail,
                 role: newUser.role
             }})
 
@@ -38,23 +38,26 @@ try {
 /////////////////////////////////////////
 export const signIn = async (req, res) => {
     try {
-        let { email, password } = req.body;
-        if (!email || !password) {
+        let { gmail, password } = req.body;
+        if (!gmail || !password) {
             return res.status(400).json({ message: "All fields are needed to log in" });
         }
-        email = email.toLowerCase().trim();
+        gmail = gmail.toLowerCase().trim();
 
-        const user = await User.findOne({where:{ email }});
-        if (!user) {
+        const user = await User.findOne({where:{ gmail }});
+
+        const dummy = user ? user.password : process.env.DUMMY_PASS ;
+
+        const isTruePassword = await bcrypt.compare(password,dummy);
+
+
+        if (!user || !isTruePassword) {
             return res.status(401).json({ message: "Your data is incorrect OR Sign Up" });
         }
 
-        const isTruePassword = await bcrypt.compare(password, user.password);
-        if (!isTruePassword) {
-            return res.status(401).json({ message: "Your data is incorrect OR Sign Up" });
-        }
 
         await giveToken(user, res);
+        
         return res.status(200).json({ message: `Hello ${user.name}` });
 
     } catch (error) {

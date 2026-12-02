@@ -5,8 +5,9 @@ const User = conObj.define("User", {
   name: {
     type: DataTypes.STRING,
     allowNull: false,
+    set (value){if(typeof value === 'string') this.setDataValue('email', value.charAt(0).toUpperCase()+value.slice(1).toLowerCase().trim());}
   },
-  email: {
+  gmail: {
     type: DataTypes.STRING,
     allowNull: false,
     unique: true,
