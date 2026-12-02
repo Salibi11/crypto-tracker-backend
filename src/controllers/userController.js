@@ -10,6 +10,8 @@ try {
     
     gmail = gmail.toLowerCase().trim();
 
+    name = name.charAt(0).toUpperCase()+name.slice(1).toLowerCase().trim();
+
     const userExisted = await User.findOne({where:{gmail}});
 
     if (userExisted) return res.status(409).json({message:"gmail Address is used before"});
@@ -57,7 +59,7 @@ export const signIn = async (req, res) => {
 
 
         await giveToken(user, res);
-        
+
         return res.status(200).json({ message: `Hello ${user.name}` });
 
     } catch (error) {
