@@ -13,10 +13,11 @@ export function guard(req, res, next) {
     req.user = decode;
     return next();
   } catch (error) {
-    if (error.name === "TokenExpiredError") {
+    if (error.name === "TokenExpiredError"||
+      error.name === "JsonWebTokenError") {
       return res.status(401).json({ message: "Access token expired, please refresh" });
     }
-    return res.status(401).json({ message: "Problem with Login, try again" });
+    return res.status(500).json({ message: "Problem with Login, try again" });
   }
 }
 
